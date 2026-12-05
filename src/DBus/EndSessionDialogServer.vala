@@ -3,16 +3,16 @@
  * SPDX-FileCopyrightText: 2011-2024 elementary, Inc. (https://elementary.io)
  */
 
-[DBus (name = "io.elementary.wingpanel.session.EndSessionDialog")]
+[DBus (name = "com.oculusdesktop.wingpanel.session.EndSessionDialog")]
 public class QuickSettings.EndSessionDialogServer : Object {
     private static EndSessionDialogServer? instance;
 
     [DBus (visible = false)]
     public static void init () {
-        Bus.own_name (BusType.SESSION, "io.elementary.wingpanel.session.EndSessionDialog", BusNameOwnerFlags.NONE,
+        Bus.own_name (BusType.SESSION, "com.oculusdesktop.wingpanel.session.EndSessionDialog", BusNameOwnerFlags.NONE,
             (connection) => {
                 try {
-                    connection.register_object ("/io/elementary/wingpanel/session/EndSessionDialog", get_default ());
+                    connection.register_object ("/com/oculusdesktop/wingpanel/session/EndSessionDialog", get_default ());
                 } catch (Error e) {
                     warning (e.message);
                 }

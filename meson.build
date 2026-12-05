@@ -1,7 +1,7 @@
 project(
-    'io.elementary.quick-settings',
+    'com.oculusdesktop.quick-settings',
     'vala', 'c',
-    version: '1.4.0'
+    version: '27.0'
 )
 
 gnome = import('gnome')
