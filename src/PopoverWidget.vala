@@ -77,6 +77,10 @@ public class QuickSettings.PopoverWidget : Gtk.Box {
         main_box = new Gtk.Box (VERTICAL, 0);
         main_box.append (toggle_box);
         main_box.append (scale_box);
+        if (server_type == SESSION) {
+            // Only shows itself on laptops with an integrated and an NVIDIA GPU
+            main_box.append (new GraphicsMode ());
+        }
         main_box.append (new Gtk.Separator (HORIZONTAL));
         main_box.append (bottom_box);
 

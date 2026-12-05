@@ -4,6 +4,7 @@
  */
 
 quicksettings scalebox,
+quicksettings graphicsmode,
 quicksettings .togglebox {
     padding: 0.666rem; /* 6px */
 }

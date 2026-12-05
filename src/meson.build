@@ -20,6 +20,7 @@ sources = [
     'Widgets' / 'AvatarButton.vala',
     'Widgets' / 'DarkModeToggle.vala',
     'Widgets' / 'EndSessionDialog.vala',
+    'Widgets' / 'GraphicsMode.vala',
     'Widgets' / 'PreventSleepToggle.vala',
     'Widgets' / 'RotationToggle.vala',
     'Widgets' / 'SettingsToggle.vala',
@@ -46,7 +47,8 @@ shared_module(
         pantheon_desktop_shell_dep,
         portal_dep,
         wl_client_dep,
-        accountsservice_dep
+        accountsservice_dep,
+        json_dep
     ],
     install: true,
     install_dir : wingpanel_indicatorsdir

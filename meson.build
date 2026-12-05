@@ -25,6 +25,7 @@ wingpanel_indicatorsdir = wingpanel_dep.get_pkgconfig_variable('indicatorsdir', 
 wl_client_dep = dependency('wayland-client')
 portal_dep = dependency('libportal')
 accountsservice_dep = dependency('accountsservice')
+json_dep = dependency('json-glib-1.0')
 
 subdir('protocol')
 subdir('data')
