@@ -88,7 +88,7 @@ public class QuickSettings.Indicator : Wingpanel.Indicator {
     public override Gtk.Widget? get_widget () {
         if (popover_widget == null) {
             var provider = new Gtk.CssProvider ();
-            provider.load_from_resource ("io/elementary/quick-settings/Indicator.css");
+            provider.load_from_resource ("/com/oculusdesktop/quick-settings/Indicator.css");
 
             Gtk.StyleContext.add_provider_for_display (
                 Gdk.Display.get_default (),
