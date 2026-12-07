@@ -16,7 +16,7 @@ public class QuickSettings.TailscaleToggle : SettingsToggle {
     }
 
     construct {
-        icon_name = "network-vpn-symbolic";
+        icon_name = "com.oculusdesktop.tailscale-symbolic";
         settings_uri = "settings://network";
         visible = false;
 
@@ -83,7 +83,18 @@ public class QuickSettings.TailscaleToggle : SettingsToggle {
 
         var exit_node = service.get_cached_property ("ExitNode");
         var paused = service.get_cached_property ("ExitNodePaused");
-        if (state == "Running" && exit_node != null && exit_node.get_string () != "") {
+        var using_exit_node = state == "Running" && exit_node != null && exit_node.get_string () != "";
+        if (paused != null && paused.get_boolean ()) {
+            icon_name = "com.oculusdesktop.tailscale-paused-symbolic";
+        } else if (using_exit_node) {
+            icon_name = "com.oculusdesktop.tailscale-exit-node-symbolic";
+        } else if (state == "Running" || state == "Starting") {
+            icon_name = "com.oculusdesktop.tailscale-symbolic";
+        } else {
+            icon_name = "com.oculusdesktop.tailscale-disconnected-symbolic";
+        }
+
+        if (using_exit_node) {
             tooltip_text = _("Connected, using an exit node");
         } else if (paused != null && paused.get_boolean ()) {
             tooltip_text = _("Connected, exit node paused while you sign in to this network");
