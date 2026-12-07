@@ -39,6 +39,7 @@ public class QuickSettings.PopoverWidget : Gtk.Box {
         };
 
         var prevent_sleep_toggle = new PreventSleepToggle ();
+        var tailscale_toggle = new TailscaleToggle ();
 
         var toggle_box = new Gtk.FlowBox () {
             column_spacing = 6,
@@ -49,6 +50,7 @@ public class QuickSettings.PopoverWidget : Gtk.Box {
         };
         toggle_box.add_css_class ("togglebox");
         toggle_box.append (prevent_sleep_toggle);
+        toggle_box.append (tailscale_toggle);
 
         var text_scale = new TextScale ();
 
