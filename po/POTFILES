@@ -2,12 +2,12 @@ src/Indicator.vala
 src/PopoverWidget.vala
 src/DBus/EndSessionDialogServer.vala
 src/DBus/LockInterface.vala
-src/DBus/SeatInterface.vala
 src/DBus/SensorProxy.vala
 src/DBus/SessionInterface.vala
 src/DBus/UserInterface.vala
 src/Services/UserManager.vala
 src/Widgets/AvatarButton.vala
+src/Widgets/BatteryHealthToggle.vala
 src/Widgets/DarkModeToggle.vala
 src/Widgets/EndSessionDialog.vala
 src/Widgets/GraphicsMode.vala

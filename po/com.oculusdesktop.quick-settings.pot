@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the io.elementary.quick-settings package.
+# This file is distributed under the same license as the com.oculusdesktop.quick-settings package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: io.elementary.quick-settings\n"
+"Project-Id-Version: com.oculusdesktop.quick-settings\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-02 00:42+0000\n"
+"POT-Creation-Date: 2026-12-12 10:31-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,7 +26,7 @@ msgstr ""
 msgid "Onscreen Keyboard"
 msgstr ""
 
-#: src/PopoverWidget.vala:164
+#: src/PopoverWidget.vala:174
 msgid "Not logged in"
 msgstr ""
 
@@ -41,6 +41,16 @@ msgid "%i other person logged in"
 msgid_plural "%i other people logged in"
 msgstr[0] ""
 msgstr[1] ""
+
+#: src/Widgets/BatteryHealthToggle.vala:21
+msgid "Battery Health"
+msgstr ""
+
+#: src/Widgets/BatteryHealthToggle.vala:28
+msgid ""
+"Limits how far the battery charges to help it last longer. It may stop short "
+"of 100%."
+msgstr ""
 
 #: src/Widgets/DarkModeToggle.vala:9
 msgid "Dark Mode"
@@ -74,12 +84,103 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: src/Widgets/EndSessionDialog.vala:66
+#: src/Widgets/EndSessionDialog.vala:66 src/Widgets/GraphicsMode.vala:175
 msgid "Cancel"
 msgstr ""
 
 #: src/Widgets/EndSessionDialog.vala:82
 msgid "Install pending system updates"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:36
+msgid "Graphics"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:42
+msgid "Hybrid"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:44
+msgid ""
+"The integrated graphics draw the screen. NVIDIA graphics turn on only for "
+"apps that need them, and sleep when idle."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:48
+msgid "NVIDIA graphics draw everything. Uses more power."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:114
+#, c-format
+msgid "%s graphics only. NVIDIA graphics are turned off to save power."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:124
+msgid ""
+"NVIDIA graphics are waiting for Secure Boot approval in System Settings."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:130
+#, c-format
+msgid "Restart to switch to %s."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:138
+#, c-format
+msgid "%s graphics only"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:140
+msgid "NVIDIA graphics only"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:142
+msgid "Hybrid graphics"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:159
+#, c-format
+msgid ""
+"%s graphics will draw everything and NVIDIA graphics will be turned off, "
+"which saves the most power. Apps can't use NVIDIA graphics."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:162
+msgid ""
+"NVIDIA graphics will draw everything. This is the fastest option, but uses "
+"the most power."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:165
+#, c-format
+msgid ""
+"%s graphics will draw the screen. NVIDIA graphics turn on only for apps that "
+"need them, and sleep when idle."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:170
+#, c-format
+msgid "Switch to %s?"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:171
+#, c-format
+msgid ""
+"%s\n"
+"\n"
+"This takes effect after a restart. Save your work before restarting."
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:176
+msgid "Switch at Next Restart"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:177
+msgid "Switch and Restart Now"
+msgstr ""
+
+#: src/Widgets/GraphicsMode.vala:203
+msgid "The graphics mode could not be changed."
 msgstr ""
 
 #: src/Widgets/PreventSleepToggle.vala:12
@@ -115,7 +216,7 @@ msgstr ""
 msgid "Increase text size"
 msgstr ""
 
-#: src/Widgets/UserList.vala:43
+#: src/Widgets/UserList.vala:21
 msgid "User Accounts Settings…"
 msgstr ""
 
