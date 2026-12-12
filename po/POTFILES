@@ -8,6 +8,7 @@ src/DBus/UserInterface.vala
 src/Services/UserManager.vala
 src/Widgets/AvatarButton.vala
 src/Widgets/BatteryHealthToggle.vala
+src/Widgets/TilingToggle.vala
 src/Widgets/DarkModeToggle.vala
 src/Widgets/EndSessionDialog.vala
 src/Widgets/GraphicsMode.vala

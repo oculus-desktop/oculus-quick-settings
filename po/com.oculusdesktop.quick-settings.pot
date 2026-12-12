@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: com.oculusdesktop.quick-settings\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 10:31-0500\n"
+"POT-Creation-Date: 2026-12-12 12:58-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -26,7 +26,7 @@ msgstr ""
 msgid "Onscreen Keyboard"
 msgstr ""
 
-#: src/PopoverWidget.vala:174
+#: src/PopoverWidget.vala:176
 msgid "Not logged in"
 msgstr ""
 
@@ -50,6 +50,14 @@ msgstr ""
 msgid ""
 "Limits how far the battery charges to help it last longer. It may stop short "
 "of 100%."
+msgstr ""
+
+#: src/Widgets/TilingToggle.vala:18
+msgid "Auto-Tiling"
+msgstr ""
+
+#: src/Widgets/TilingToggle.vala:25
+msgid "Arranges the windows on this workspace so they don't overlap."
 msgstr ""
 
 #: src/Widgets/DarkModeToggle.vala:9
