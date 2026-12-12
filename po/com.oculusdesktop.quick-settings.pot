@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: com.oculusdesktop.quick-settings\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 12:58-0500\n"
+"POT-Creation-Date: 2026-12-12 15:30-0500\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -197,6 +197,22 @@ msgstr ""
 
 #: src/Widgets/RotationToggle.vala:9
 msgid "Rotation Lock"
+msgstr ""
+
+#: src/Widgets/TailscaleToggle.vala:14
+msgid "Tailscale"
+msgstr ""
+
+#: src/Widgets/TailscaleToggle.vala:98
+msgid "Connected, using an exit node"
+msgstr ""
+
+#: src/Widgets/TailscaleToggle.vala:100
+msgid "Connected, exit node paused while you sign in to this network"
+msgstr ""
+
+#: src/Widgets/TailscaleToggle.vala:102
+msgid "Sign in to Tailscale in Network settings"
 msgstr ""
 
 #: src/Widgets/SessionBox.vala:17
