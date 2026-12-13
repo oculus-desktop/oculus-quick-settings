@@ -58,3 +58,18 @@ shared_module(
     install: true,
     install_dir : wingpanel_indicatorsdir
 )
+
+shared_module(
+    'screen-sharing',
+    config_file,
+    'ScreenSharing' / 'Indicator.vala',
+    dependencies: [
+        glib_dep,
+        gobject_dep,
+        granite_dep,
+        gtk_dep,
+        wingpanel_dep
+    ],
+    install: true,
+    install_dir : wingpanel_indicatorsdir
+)
