@@ -94,7 +94,14 @@ public class QuickSettings.TailscaleToggle : SettingsToggle {
             icon_name = "com.oculusdesktop.tailscale-disconnected-symbolic";
         }
 
-        if (using_exit_node) {
+        // Only a parent may turn Tailscale on or off on a managed computer
+        var parent = service.get_cached_property ("Managed");
+        var managed = parent != null && parent.get_boolean ();
+        sensitive = !managed;
+
+        if (managed) {
+            tooltip_text = _("Managed by your parent");
+        } else if (using_exit_node) {
             tooltip_text = _("Connected, using an exit node");
         } else if (paused != null && paused.get_boolean ()) {
             tooltip_text = _("Connected, exit node paused while you sign in to this network");
