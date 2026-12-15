@@ -12,50 +12,9 @@ namespace PantheonDesktop {
         public void set_user_data (void* user_data);
         public void* get_user_data ();
         public uint32 get_version ();
-        public PantheonDesktop.Panel get_panel (Wl.Surface surface);
-        public PantheonDesktop.Widget get_widget (Wl.Surface surface);
         public PantheonDesktop.ExtendedBehavior get_extended_behavior (Wl.Surface surface);
 
     }
-    [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "enum io_elementary_pantheon_panel_v1_anchor", cprefix="IO_ELEMENTARY_PANTHEON_PANEL_V1_ANCHOR_", has_type_id = false)]
-    public enum Anchor {
-        TOP,
-        BOTTOM,
-        LEFT,
-        RIGHT,
-    }
-
-    [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "enum io_elementary_pantheon_panel_v1_hide_mode", cprefix="IO_ELEMENTARY_PANTHEON_PANEL_V1_HIDE_MODE_", has_type_id = false)]
-    public enum HideMode {
-        NEVER,
-        MAXIMIZED_FOCUS_WINDOW,
-        OVERLAPPING_FOCUS_WINDOW,
-        OVERLAPPING_WINDOW,
-        ALWAYS
-    }
-
-    [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "struct io_elementary_pantheon_panel_v1", cprefix = "io_elementary_pantheon_panel_v1_", free_function = "io_elementary_pantheon_panel_v1_destroy")]
-    public class Panel : Wl.Proxy {
-        [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "io_elementary_pantheon_panel_v1_interface")]
-        public static Wl.Interface iface;
-        public void set_user_data (void* user_data);
-        public void* get_user_data ();
-        public uint32 get_version ();
-        public void set_anchor (PantheonDesktop.Anchor anchor);
-        public void focus ();
-        public void set_size (int width, int height);
-        public void set_hide_mode (PantheonDesktop.HideMode hide_mode);
-    }
-
-    [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "struct io_elementary_pantheon_widget_v1", cprefix = "io_elementary_pantheon_widget_v1_", free_function = "io_elementary_pantheon_widget_v1_destroy")]
-    public class Widget : Wl.Proxy {
-        [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "io_elementary_pantheon_widget_v1_interface")]
-        public static Wl.Interface iface;
-        public void set_user_data (void* user_data);
-        public void* get_user_data ();
-        public uint32 get_version ();
-    }
-
     [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "struct io_elementary_pantheon_extended_behavior_v1", cprefix = "io_elementary_pantheon_extended_behavior_v1_", free_function = "io_elementary_pantheon_extended_behavior_v1_destroy")]
     public class ExtendedBehavior : Wl.Proxy {
         [CCode (cheader_filename = "pantheon-desktop-shell-client-protocol.h", cname = "io_elementary_pantheon_extended_behavior_v1_interface")]
