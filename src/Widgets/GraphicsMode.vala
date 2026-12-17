@@ -22,6 +22,7 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
     private string applied_mode = "hybrid";
     private string integrated_name = "Intel";
     private string unavailable_reason = "none";
+    private bool display_on_integrated = true;
     private bool updating = false;
 
     class construct {
@@ -98,6 +99,7 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
             restart_needed = root.get_boolean_member_with_default ("restart_needed", false);
             unavailable_reason = root.get_string_member_with_default ("reason", "none");
             integrated_name = root.get_string_member_with_default ("integrated_vendor", "intel") == "amd" ? "AMD" : "Intel";
+            display_on_integrated = root.get_boolean_member_with_default ("display_on_integrated", true);
             show = root.get_boolean_member_with_default ("nvidia_gpu", false)
                 && root.get_boolean_member_with_default ("integrated_gpu", false);
         } catch (Error e) {
@@ -123,6 +125,22 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
         if (nvidia_blocked) {
             hybrid_button.tooltip_text = _("NVIDIA graphics are waiting for Secure Boot approval in System Settings.");
             nvidia_button.tooltip_text = hybrid_button.tooltip_text;
+        }
+
+        // Integrated-only and Hybrid draw the screen on the integrated GPU, which is useless when every monitor is
+        // plugged into the NVIDIA card. Keep the current choice selectable so the buttons never strand it.
+        if (!display_on_integrated) {
+            var no_display = _("No monitor is connected to the %s graphics. Plug one in to use this mode.").printf (integrated_name);
+            integrated_button.sensitive = saved_mode == "intel";
+            hybrid_button.sensitive = saved_mode == "hybrid";
+            if (!integrated_button.sensitive) {
+                integrated_button.tooltip_text = no_display;
+            }
+            if (!hybrid_button.sensitive) {
+                hybrid_button.tooltip_text = no_display;
+            }
+        } else if (!nvidia_blocked) {
+            integrated_button.sensitive = true;
         }
 
         note_label.visible = restart_needed;
