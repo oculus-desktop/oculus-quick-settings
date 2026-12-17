@@ -29,6 +29,7 @@ sources = [
     'Widgets' / 'RotationToggle.vala',
     'Widgets' / 'SettingsToggle.vala',
     'Widgets' / 'SessionBox.vala',
+    'Widgets' / 'CastToggle.vala',
     'Widgets' / 'TailscaleToggle.vala',
     'Widgets' / 'TextScale.vala',
     'Widgets' / 'UserList.vala',

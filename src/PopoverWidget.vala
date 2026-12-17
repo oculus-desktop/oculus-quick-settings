@@ -52,6 +52,10 @@ public class QuickSettings.PopoverWidget : Gtk.Box {
         toggle_box.append (prevent_sleep_toggle);
         toggle_box.append (tailscale_toggle);
         if (server_type == SESSION) {
+            // Only shows itself once there is a device to cast to
+            toggle_box.append (new CastToggle ());
+        }
+        if (server_type == SESSION) {
             // Only shows itself once Gala offers tiling
             toggle_box.append (new TilingToggle ());
             // Only shows itself on laptops whose battery supports a charge limit
