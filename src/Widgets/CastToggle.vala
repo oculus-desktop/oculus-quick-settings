@@ -87,8 +87,18 @@ public class QuickSettings.CastToggle : SettingsToggle {
             is_casting = state.get_string_member_with_default ("state", "") != "";
             casting_name = state.get_string_member_with_default ("name", "");
             var failure = state.get_string_member_with_default ("error", "");
+            string playing = "";
+            if (state.has_member ("track")) {
+                var track = state.get_object_member ("track");
+                var title = track.get_string_member_with_default ("title", "");
+                var artist = track.get_string_member_with_default ("artist", "");
+                playing = artist != "" ? "%s, %s".printf (title, artist) : title;
+            }
+
             tooltip_text = is_casting
-                ? _("Casting to %s. Turn off to stop.").printf (casting_name)
+                ? (playing != ""
+                    ? _("Casting to %s: %s. Turn off to stop.").printf (casting_name, playing)
+                    : _("Casting to %s. Turn off to stop.").printf (casting_name))
                 : failure != "" ? failure : null;
         } catch (Error e) {
             debug ("Cast state: %s", e.message);
