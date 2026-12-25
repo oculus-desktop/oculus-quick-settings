@@ -10,8 +10,8 @@ test_deps = [
     json_dep,
 ]
 
-# The tests put fake services on the bus (and stand it in for the system bus), so they only run on a bus of their own
-dbus_run_session = find_program('dbus-run-session', required: false)
+# The tests put fake services on the bus (and stand it in for the system bus), and each starts a bus of its own
+dbus_daemon = find_program('dbus-daemon', required: false)
 
 foreach name, test_sources : {
     'cast': ['CastToggleTest.vala', widgets / 'CastToggle.vala'],
@@ -25,8 +25,8 @@ foreach name, test_sources : {
         dependencies: test_deps,
         build_by_default: false,
     )
-    if dbus_run_session.found()
-        test(name, dbus_run_session, args: ['--', exe], depends: exe)
+    if dbus_daemon.found()
+        test(name, exe)
     endif
 endforeach
 
@@ -76,8 +76,8 @@ sharing_tests = executable(
     build_by_default: false,
 )
 
-if dbus_run_session.found()
-    test('panel', dbus_run_session, args: ['--', panel_tests], depends: [panel_tests, test_schemas],
+if dbus_daemon.found()
+    test('panel', panel_tests, depends: test_schemas,
         env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'])
-    test('screen-sharing', dbus_run_session, args: ['--', sharing_tests], depends: sharing_tests)
+    test('screen-sharing', sharing_tests)
 endif

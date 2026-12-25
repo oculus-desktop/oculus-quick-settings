@@ -40,8 +40,28 @@ private void wait_for (Check check) {
     }
 }
 
+/* A session bus of the test's own, which stands in for the system bus too: the real ones are never used.
+ * Kept until the process ends, when its daemon is stopped with it */
+TestDBus private_bus;
+
+void start_bus () {
+    var x11 = Environment.get_variable ("DISPLAY");
+    var wayland = Environment.get_variable ("WAYLAND_DISPLAY");
+    private_bus = new TestDBus (TestDBusFlags.NONE);
+    private_bus.add_service_dir ("/usr/share/dbus-1/services"); // as any session bus has
+    private_bus.up (); // which forgets the display
+    if (x11 != null) {
+        Environment.set_variable ("DISPLAY", x11, true);
+    }
+    if (wayland != null) {
+        Environment.set_variable ("WAYLAND_DISPLAY", wayland, true);
+    }
+    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", private_bus.get_bus_address (), true);
+}
+
 int main (string[] args) {
     Test.init (ref args);
+    start_bus ();
     if (!Gtk.init_check ()) {
         return 77;
     }

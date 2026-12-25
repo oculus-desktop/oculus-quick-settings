@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
  */
 
-/* Shared by the toggle tests: fake services on the private bus meson starts for each test */
+/* Shared by the toggle tests: fake services on a private bus of each test program's own */
 
 [CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
 extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
@@ -12,13 +12,31 @@ public delegate bool Condition ();
 public delegate void Register (DBusConnection connection) throws Error;
 
 public DBusConnection bus;
+/* A session bus of the test's own, which stands in for the system bus too: the real ones are never used.
+ * Kept until the process ends, when its daemon is stopped with it */
+TestDBus private_bus;
+
+void start_bus () {
+    var x11 = Environment.get_variable ("DISPLAY");
+    var wayland = Environment.get_variable ("WAYLAND_DISPLAY");
+    private_bus = new TestDBus (TestDBusFlags.NONE);
+    private_bus.add_service_dir ("/usr/share/dbus-1/services"); // as any session bus has
+    private_bus.up (); // which forgets the display
+    if (x11 != null) {
+        Environment.set_variable ("DISPLAY", x11, true);
+    }
+    if (wayland != null) {
+        Environment.set_variable ("WAYLAND_DISPLAY", wayland, true);
+    }
+    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", private_bus.get_bus_address (), true);
+}
+
 
 /* Returns false without a display, which the tests report as skipped */
 public bool test_setup (ref unowned string[] args) {
     Test.init (ref args);
     Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR | LogLevelFlags.LEVEL_CRITICAL);
-    /* The private session bus stands in for the system bus too: the real one is never used */
-    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", Environment.get_variable ("DBUS_SESSION_BUS_ADDRESS"), true);
+    start_bus ();
     if (!Gtk.init_check ()) {
         return false;
     }
