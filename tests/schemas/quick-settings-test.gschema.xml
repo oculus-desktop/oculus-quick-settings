@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Stands in for the schemas of other components, so the tests need none of them installed -->
+<schemalist>
+  <enum id="quick-settings.test.ColorScheme">
+    <value nick="no-preference" value="0"/>
+    <value nick="prefer-dark" value="1"/>
+    <value nick="prefer-light" value="2"/>
+  </enum>
+  <schema id="io.elementary.settings-daemon.prefers-color-scheme" path="/io/elementary/settings-daemon/prefers-color-scheme/">
+    <key name="color-scheme" enum="quick-settings.test.ColorScheme"><default>'no-preference'</default></key>
+  </schema>
+  <schema id="org.gnome.desktop.a11y.applications" path="/org/gnome/desktop/a11y/applications/">
+    <key name="screen-keyboard-enabled" type="b"><default>false</default></key>
+    <key name="screen-reader-enabled" type="b"><default>false</default></key>
+  </schema>
+  <schema id="org.gnome.desktop.interface" path="/org/gnome/desktop/interface/">
+    <key name="text-scaling-factor" type="d"><default>1.0</default></key>
+    <!-- GTK reads these when the schema exists -->
+    <key name="gtk-theme" type="s"><default>'Adwaita'</default></key>
+    <key name="icon-theme" type="s"><default>'Adwaita'</default></key>
+  </schema>
+  <schema id="org.gnome.settings-daemon.plugins.media-keys" path="/org/gnome/settings-daemon/plugins/media-keys/">
+    <key name="screensaver" type="as"><default>['&lt;Super&gt;l']</default></key>
+    <key name="logout" type="as"><default>['&lt;Control&gt;&lt;Alt&gt;Delete']</default></key>
+  </schema>
+  <schema id="org.gnome.settings-daemon.peripherals.touchscreen" path="/org/gnome/settings-daemon/peripherals/touchscreen/">
+    <key name="orientation-lock" type="b"><default>false</default></key>
+  </schema>
+</schemalist>

@@ -11,7 +11,6 @@ public class QuickSettings.SettingsToggle : Gtk.FlowBoxChild {
 
     public Gtk.Widget button_child {
         set {
-            button.get_child ().unparent ();
             button.child = value;
             button.add_css_class ("image-button");
         }

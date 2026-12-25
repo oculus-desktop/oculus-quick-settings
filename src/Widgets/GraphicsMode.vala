@@ -12,6 +12,9 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
     private const string STATUS_PATH = "/run/oculus/gpu-mode.json";
     private const string HELPER = "/usr/libexec/oculus-gpu-mode";
 
+    // For the tests, which point it at a file of their own
+    public static string? status_path;
+
     private Gtk.ToggleButton integrated_button;
     private Gtk.ToggleButton hybrid_button;
     private Gtk.ToggleButton nvidia_button;
@@ -75,10 +78,10 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
         nvidia_button.toggled.connect (() => on_toggled (nvidia_button, "nvidia"));
 
         try {
-            monitor = GLib.File.new_for_path (STATUS_PATH).monitor_file (NONE);
+            monitor = GLib.File.new_for_path (status_path ?? STATUS_PATH).monitor_file (NONE);
             monitor.changed.connect (() => refresh.begin ());
         } catch (Error e) {
-            debug ("Cannot monitor %s: %s", STATUS_PATH, e.message);
+            debug ("Cannot monitor the graphics status: %s", e.message);
         }
 
         refresh.begin ();
@@ -89,7 +92,7 @@ public class QuickSettings.GraphicsMode : Gtk.Box {
         bool restart_needed = false;
         try {
             uint8[] contents;
-            yield GLib.File.new_for_path (STATUS_PATH).load_contents_async (null, out contents, null);
+            yield GLib.File.new_for_path (status_path ?? STATUS_PATH).load_contents_async (null, out contents, null);
             var parser = new Json.Parser ();
             parser.load_from_data ((string) contents);
             var root = parser.get_root ().get_object ();
