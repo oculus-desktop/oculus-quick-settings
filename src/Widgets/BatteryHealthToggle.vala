@@ -13,6 +13,8 @@ public class QuickSettings.BatteryHealthToggle : SettingsToggle {
     private const string UPOWER_PATH = "/org/freedesktop/UPower";
     private const uint32 DEVICE_TYPE_BATTERY = 2;
 
+    // Kept, or no DeviceAdded would ever arrive
+    private UPower? upower;
     private GenericArray<UPowerDevice> batteries = new GenericArray<UPowerDevice> ();
     private bool syncing = false;
 
@@ -35,7 +37,7 @@ public class QuickSettings.BatteryHealthToggle : SettingsToggle {
 
     private async void setup () {
         try {
-            UPower upower = yield Bus.get_proxy (SYSTEM, UPOWER_NAME, UPOWER_PATH);
+            upower = yield Bus.get_proxy (SYSTEM, UPOWER_NAME, UPOWER_PATH);
 
             foreach (unowned var path in upower.enumerate_devices ()) {
                 yield add_device (path);

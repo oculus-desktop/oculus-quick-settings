@@ -93,10 +93,30 @@ private FakeDevice export (string name, uint32 type) {
     return device;
 }
 
+private void plug_in (FakeDevice device) {
+    upower.add (new ObjectPath (device.path));
+    upower.device_added (new ObjectPath (device.path));
+}
+
+/* Batteries that appear after the tile is set up are picked up too */
 private void test_shows_for_a_supported_battery () {
+    settle ();
+    assert (!toggle.visible);
+
+    plug_in (battery);
     wait_for (() => toggle.visible);
-    /* Only one of the two batteries is limited yet */
     assert (!toggle.active);
+
+    battery.report (true);
+    wait_for (() => toggle.active);
+    /* Only one of the two batteries is limited now */
+    second.report (false);
+    plug_in (second);
+    wait_for (() => !toggle.active);
+
+    battery.report (false);
+    second.report (true);
+    settle ();
 }
 
 private void test_switching () {
@@ -152,10 +172,8 @@ int main (string[] args) {
     mains = export ("line_power_AC", 1);
     battery = export ("battery_BAT0", 2);
     upower.add (new ObjectPath (mains.path));
-    upower.add (new ObjectPath (battery.path));
     second = export ("battery_BAT1", 2);
     second.charge_threshold_enabled = true;
-    upower.add (new ObjectPath (second.path));
     export_object ("/org/freedesktop/UPower", upower);
     own_name ("org.freedesktop.UPower");
 
