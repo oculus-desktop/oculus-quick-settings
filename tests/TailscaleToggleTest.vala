@@ -35,41 +35,42 @@ private void change (string property, Variant value) {
 
 private void test_switching () {
     wait_for (() => toggle.visible);
-    assert (!toggle.active && toggle.sensitive);
-    assert (toggle.icon_name == "com.oculusdesktop.tailscale-disconnected-symbolic");
+    assert_false (toggle.active);
+    assert_true (toggle.sensitive);
+    assert_cmpstr (toggle.icon_name, CompareOperator.EQ, "com.oculusdesktop.tailscale-disconnected-symbolic");
 
     toggle.active = true;
     wait_for (() => fake.calls ().length == 1);
-    assert (fake.calls ()[0] == "Up");
+    assert_cmpstr (fake.calls ()[0], CompareOperator.EQ, "Up");
 
     change ("State", "Running");
     wait_for (() => toggle.icon_name == "com.oculusdesktop.tailscale-symbolic");
-    assert (toggle.active);
+    assert_true (toggle.active);
     settle ();
-    assert (fake.calls ().length == 1);
+    assert_cmpint (fake.calls ().length, CompareOperator.EQ, 1);
 
     toggle.active = false;
     wait_for (() => fake.calls ().length == 2);
-    assert (fake.calls ()[1] == "Down");
+    assert_cmpstr (fake.calls ()[1], CompareOperator.EQ, "Down");
 }
 
 private void test_exit_node () {
     change ("State", "Running");
     change ("ExitNode", "100.0.0.2");
     wait_for (() => toggle.icon_name == "com.oculusdesktop.tailscale-exit-node-symbolic");
-    assert (toggle.tooltip_text == "Connected, using an exit node");
+    assert_cmpstr (toggle.tooltip_text, CompareOperator.EQ, "Connected, using an exit node");
 
     change ("ExitNode", "");
     change ("ExitNodePaused", true);
     wait_for (() => toggle.icon_name == "com.oculusdesktop.tailscale-paused-symbolic");
-    assert (toggle.tooltip_text.has_prefix ("Connected, exit node paused"));
+    assert_true (toggle.tooltip_text.has_prefix ("Connected, exit node paused"));
     change ("ExitNodePaused", false);
 }
 
 private void test_managed () {
     change ("Managed", true);
     wait_for (() => !toggle.sensitive);
-    assert (toggle.tooltip_text == "Managed by your parent");
+    assert_cmpstr (toggle.tooltip_text, CompareOperator.EQ, "Managed by your parent");
     change ("Managed", false);
     wait_for (() => toggle.sensitive);
 }
@@ -77,13 +78,14 @@ private void test_managed () {
 private void test_never_turned_on () {
     change ("State", "NeedsLogin");
     wait_for (() => toggle.tooltip_text == "Sign in to Tailscale in Network settings");
-    assert (toggle.visible && !toggle.active);
+    assert_true (toggle.visible);
+    assert_false (toggle.active);
 
     change ("State", "Disabled");
     wait_for (() => !toggle.visible);
     change ("State", "Unavailable");
     settle ();
-    assert (!toggle.visible);
+    assert_false (toggle.visible);
 }
 
 int main (string[] args) {

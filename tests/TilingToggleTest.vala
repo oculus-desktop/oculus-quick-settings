@@ -36,21 +36,22 @@ private QuickSettings.TilingToggle toggle;
 
 private void test_follows_gala () {
     wait_for (() => toggle.visible);
-    assert (toggle.active);
+    assert_true (toggle.active);
 
     /* A change of workspace or the keyboard shortcut */
     fake.report (false);
     wait_for (() => !toggle.active);
     settle ();
-    assert (fake.requests ().length == 0);
+    assert_cmpint (fake.requests ().length, CompareOperator.EQ, 0);
 }
 
 private void test_switching () {
     toggle.active = true;
     wait_for (() => fake.requests ().length == 1);
     settle ();
-    assert (fake.requests ()[0] == "true");
-    assert (fake.enabled && toggle.active);
+    assert_cmpstr (fake.requests ()[0], CompareOperator.EQ, "true");
+    assert_true (fake.enabled);
+    assert_true (toggle.active);
 }
 
 private void test_gala_goes_away () {
@@ -61,7 +62,7 @@ private void test_gala_goes_away () {
         error (e.message);
     }
     wait_for (() => !toggle.visible);
-    assert (!toggle.active);
+    assert_false (toggle.active);
 }
 
 int main (string[] args) {

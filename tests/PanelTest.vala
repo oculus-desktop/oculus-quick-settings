@@ -91,19 +91,19 @@ private Gtk.Window? toplevel_of_type (Type type) {
 }
 
 private void test_display_and_popover () {
-    assert (indicator.code_name == "quick-settings");
-    assert (((Gtk.Image) indicator.get_display_widget ()).icon_name == "quick-settings-symbolic");
+    assert_cmpstr (indicator.code_name, CompareOperator.EQ, "quick-settings");
+    assert_cmpstr (((Gtk.Image) indicator.get_display_widget ()).icon_name, CompareOperator.EQ, "quick-settings-symbolic");
 
     indicator.opened (); // before there is a popover: nothing to do
     indicator.closed ();
 
     panel = indicator.get_widget ();
-    assert (indicator.get_widget () == panel);
+    assert_true (indicator.get_widget () == panel);
     popover.child = panel;
     open_popover ();
 
     foreach (var label in new string[] { "Prevent Sleep", "Screen Reader", "Onscreen Keyboard", "Dark Mode" }) {
-        assert (tile (panel, label) != null);
+        assert_nonnull (tile (panel, label));
     }
     until (() => tile (panel, "Rotation Lock") != null, "rotation lock");
 }
@@ -112,12 +112,13 @@ private void test_display_and_popover () {
 private void test_user_list () {
     var list = child_of_type<QuickSettings.UserList> (panel);
     until (() => has_text (list, "Test Person"), "current user");
-    assert (!has_text (list, "Guest"));
+    assert_false (has_text (list, "Guest"));
     var row = child_of_type<QuickSettings.UserRow> (list);
-    assert (!row.is_guest);
+    assert_false (row.is_guest);
     until (() => row.state == ACTIVE, "state");
-    assert (!row.selectable && !row.activatable);
-    assert (has_text (list, "Logged in"));
+    assert_false (row.selectable);
+    assert_false (row.activatable);
+    assert_true (has_text (list, "Logged in"));
 }
 
 private void test_avatar_and_tooltip () {
@@ -128,7 +129,7 @@ private void test_avatar_and_tooltip () {
     var button = (Gtk.Button) child_of_type<QuickSettings.AvatarButton> (panel).parent;
     until (() => button.tooltip_markup != null, "tooltip");
     // The test runner's own name from the system, not the fake account
-    assert (button.tooltip_markup.has_prefix ("Logged in as “"));
+    assert_true (button.tooltip_markup.has_prefix ("Logged in as “"));
     // The guest session is online too
     until (() => "1 other person logged in" in button.tooltip_markup, "other people");
 
@@ -136,9 +137,9 @@ private void test_avatar_and_tooltip () {
     var stack = child_of_type<Gtk.Stack> (panel);
     var main_page = stack.visible_child;
     button.clicked ();
-    assert (stack.visible_child is QuickSettings.UserList);
+    assert_true (stack.visible_child is QuickSettings.UserList);
     indicator.closed ();
-    assert (stack.visible_child == main_page);
+    assert_true (stack.visible_child == main_page);
 }
 
 private void test_account_changes () {
@@ -163,8 +164,8 @@ private void test_account_changes () {
     }
     until (() => has_text (list, "Renamed Person"), "new name");
     until (() => has_text (list, "Locked"), "locked");
-    assert (!row.sensitive);
-    assert (child_of_type<Adw.Avatar> (row).custom_image != null);
+    assert_false (row.sensitive);
+    assert_nonnull (child_of_type<Adw.Avatar> (row).custom_image);
     until (() => child_of_type<Adw.Avatar> (child_of_type<QuickSettings.AvatarButton> (panel)).custom_image != null,
         "panel avatar");
     list.update_all ();
@@ -174,11 +175,11 @@ private void test_guest_row () {
     var box = new Gtk.ListBox ();
     var guest = new QuickSettings.UserRow (null);
     box.append (guest);
-    assert (guest.is_guest);
+    assert_true (guest.is_guest);
     until (() => has_text (guest, "Guest"), "guest row");
     bool done = false;
     guest.get_user_state.begin ((o, res) => {
-        assert (guest.get_user_state.end (res) == UserState.OFFLINE); // its session is online, not active
+        assert_cmpint (guest.get_user_state.end (res), CompareOperator.EQ, UserState.OFFLINE); // its session is online, not active
         done = true;
     });
     until (() => done, "guest state");
@@ -186,7 +187,7 @@ private void test_guest_row () {
     Fakes.guest_session.state = "active";
     done = false;
     QuickSettings.UserManager.get_guest_state.begin ((o, res) => {
-        assert (QuickSettings.UserManager.get_guest_state.end (res) == UserState.ACTIVE);
+        assert_cmpint (QuickSettings.UserManager.get_guest_state.end (res), CompareOperator.EQ, UserState.ACTIVE);
         done = true;
     });
     until (() => done, "active guest");
@@ -194,13 +195,13 @@ private void test_guest_row () {
 
     done = false;
     QuickSettings.UserManager.get_user_state.begin (9999, (o, res) => {
-        assert (QuickSettings.UserManager.get_user_state.end (res) == UserState.OFFLINE);
+        assert_cmpint (QuickSettings.UserManager.get_user_state.end (res), CompareOperator.EQ, UserState.OFFLINE);
         done = true;
     });
     until (() => done, "unknown user");
 
-    assert (UserState.to_enum ("online") == UserState.ONLINE);
-    assert (UserState.to_enum ("closing") == UserState.OFFLINE);
+    assert_cmpint (UserState.to_enum ("online"), CompareOperator.EQ, UserState.ONLINE);
+    assert_cmpint (UserState.to_enum ("closing"), CompareOperator.EQ, UserState.OFFLINE);
 }
 
 private void test_log_out () {
@@ -229,7 +230,7 @@ private void test_session_buttons () {
 
     open_popover ();
     var lock_button = button_with_icon (session, "system-lock-screen-symbolic");
-    assert ("Lock" in lock_button.tooltip_markup);
+    assert_true ("Lock" in lock_button.tooltip_markup);
     new Settings ("org.gnome.settings-daemon.plugins.media-keys").set_strv ("screensaver", { "<Super>z" });
     until (() => "Z" in lock_button.tooltip_markup, "new shortcut in the tooltip");
     lock_button.clicked ();
@@ -275,34 +276,34 @@ private void test_settings_bindings () {
     var a11y = new Settings ("org.gnome.desktop.a11y.applications");
     var keyboard = tile (panel, "Onscreen Keyboard");
     keyboard.active = true;
-    assert (a11y.get_boolean ("screen-keyboard-enabled"));
+    assert_true (a11y.get_boolean ("screen-keyboard-enabled"));
     a11y.set_boolean ("screen-reader-enabled", true);
     until (() => tile (panel, "Screen Reader").active, "screen reader");
 
     var colors = new Settings ("io.elementary.settings-daemon.prefers-color-scheme");
     var dark = tile (panel, "Dark Mode");
     dark.active = true;
-    assert (colors.get_enum ("color-scheme") == Granite.Settings.ColorScheme.DARK);
+    assert_cmpint (colors.get_enum ("color-scheme"), CompareOperator.EQ, Granite.Settings.ColorScheme.DARK);
     dark.active = false;
-    assert (colors.get_enum ("color-scheme") == Granite.Settings.ColorScheme.NO_PREFERENCE);
+    assert_cmpint (colors.get_enum ("color-scheme"), CompareOperator.EQ, Granite.Settings.ColorScheme.NO_PREFERENCE);
     colors.set_enum ("color-scheme", Granite.Settings.ColorScheme.DARK);
     until (() => dark.active, "dark mode from settings");
 
     var touchscreen = new Settings ("org.gnome.settings-daemon.peripherals.touchscreen");
     var rotation = tile (panel, "Rotation Lock");
     var lock_image = (Gtk.Image) find (rotation, (w) => w.has_css_class ("lock"));
-    assert (lock_image.icon_name == "quick-settings-rotation-allowed-symbolic");
+    assert_cmpstr (lock_image.icon_name, CompareOperator.EQ, "quick-settings-rotation-allowed-symbolic");
     touchscreen.set_boolean ("orientation-lock", true);
     until (() => rotation.active, "rotation lock from settings");
-    assert (lock_image.icon_name == "quick-settings-rotation-locked-symbolic");
+    assert_cmpstr (lock_image.icon_name, CompareOperator.EQ, "quick-settings-rotation-locked-symbolic");
 
     var own = new Settings ("io.elementary.desktop.quick-settings");
     own.set_boolean ("show-a11y", false);
     until (() => tile (panel, "Screen Reader") == null, "hidden accessibility tiles");
-    assert (child_of_type<QuickSettings.TextScale> (panel) == null);
+    assert_null (child_of_type<QuickSettings.TextScale> (panel));
     own.set_boolean ("show-a11y", true);
     until (() => tile (panel, "Screen Reader") != null, "accessibility tiles again");
-    assert (child_of_type<QuickSettings.TextScale> (panel) != null);
+    assert_nonnull (child_of_type<QuickSettings.TextScale> (panel));
 }
 
 private void test_text_scale () {
@@ -320,10 +321,10 @@ private void test_text_scale () {
 
     settings.set_double ("text-scaling-factor", 1.75);
     until (() => !bigger.sensitive, "upper limit");
-    assert (smaller.sensitive);
+    assert_true (smaller.sensitive);
     settings.set_double ("text-scaling-factor", 0.75);
     until (() => !smaller.sensitive, "lower limit");
-    assert (bigger.sensitive);
+    assert_true (bigger.sensitive);
     pump (400); // the panel writes back what it was told
     settings.reset ("text-scaling-factor");
     pump (400);
@@ -334,11 +335,11 @@ private void test_prevent_sleep () {
     sleep.active = true;
     until (() => Fakes.count ("Inhibit 4 Prevent session from suspending") == 1, "suspend inhibitor");
     until (() => Fakes.count ("Inhibit 8 Prevent session from idle") == 1, "idle inhibitor");
-    assert (sleep.icon_name == "system-suspend-disabled-symbolic");
+    assert_cmpstr (sleep.icon_name, CompareOperator.EQ, "system-suspend-disabled-symbolic");
 
     sleep.active = false;
     until (() => Fakes.count ("Uninhibit 4") == 1 && Fakes.count ("Uninhibit 8") == 1, "uninhibit");
-    assert (sleep.icon_name == "system-suspend-symbolic");
+    assert_cmpstr (sleep.icon_name, CompareOperator.EQ, "system-suspend-symbolic");
 }
 
 private void write_status (string json) {
@@ -370,16 +371,16 @@ private void answer (int response) {
 
 private void test_graphics_status () {
     var graphics = child_of_type<QuickSettings.GraphicsMode> (panel);
-    assert (!graphics.visible); // no status file yet
+    assert_false (graphics.visible); // no status file yet
 
     write_mode ("hybrid", """, "integrated_vendor": "amd" """);
     until (() => graphics.visible, "graphics choice");
-    assert (mode_button (graphics, "Hybrid").active);
-    assert (mode_button (graphics, "AMD").sensitive);
+    assert_true (mode_button (graphics, "Hybrid").active);
+    assert_true (mode_button (graphics, "AMD").sensitive);
 
     write_mode ("intel", """, "restart_needed": true """);
     until (() => has_text (graphics, "Restart to switch to Intel graphics only."), "restart note");
-    assert (mode_button (graphics, "Intel").active);
+    assert_true (mode_button (graphics, "Intel").active);
     write_mode ("nvidia", """, "restart_needed": true """);
     until (() => has_text (graphics, "Restart to switch to NVIDIA graphics only."), "nvidia note");
     write_mode ("hybrid", """, "restart_needed": true """);
@@ -388,15 +389,15 @@ private void test_graphics_status () {
     // Waiting for Secure Boot, only the integrated graphics work
     write_mode ("intel", """, "reason": "secure-boot" """);
     until (() => !mode_button (graphics, "Hybrid").sensitive, "secure boot");
-    assert (!mode_button (graphics, "NVIDIA").sensitive);
-    assert ("Secure Boot" in mode_button (graphics, "NVIDIA").tooltip_text);
+    assert_false (mode_button (graphics, "NVIDIA").sensitive);
+    assert_true ("Secure Boot" in mode_button (graphics, "NVIDIA").tooltip_text);
 
     // Every monitor on the NVIDIA card: the other modes would show nothing
     write_mode ("nvidia", """, "display_on_integrated": false """);
     until (() => mode_button (graphics, "NVIDIA").active, "nvidia mode");
-    assert (!mode_button (graphics, "Intel").sensitive);
-    assert (!mode_button (graphics, "Hybrid").sensitive);
-    assert ("No monitor is connected" in mode_button (graphics, "Intel").tooltip_text);
+    assert_false (mode_button (graphics, "Intel").sensitive);
+    assert_false (mode_button (graphics, "Hybrid").sensitive);
+    assert_true ("No monitor is connected" in mode_button (graphics, "Intel").tooltip_text);
     write_mode ("hybrid");
     until (() => mode_button (graphics, "Intel").sensitive, "monitor back");
 
@@ -404,7 +405,7 @@ private void test_graphics_status () {
     until (() => !graphics.visible, "desktop with one GPU");
     write_status ("not json");
     pump (200);
-    assert (!graphics.visible);
+    assert_false (graphics.visible);
     write_mode ("hybrid");
     until (() => graphics.visible, "back");
 }
@@ -436,27 +437,27 @@ private void test_graphics_switching () {
 
     // Cancel puts the buttons back
     mode_button (graphics, "NVIDIA").active = true;
-    assert (!popover.get_mapped ());
-    assert (mode_dialog ().primary_text == "Switch to NVIDIA graphics only?");
-    assert ("uses the most power" in mode_dialog ().secondary_text);
+    assert_false (popover.get_mapped ());
+    assert_cmpstr (mode_dialog ().primary_text, CompareOperator.EQ, "Switch to NVIDIA graphics only?");
+    assert_true ("uses the most power" in mode_dialog ().secondary_text);
     answer (0);
     until (() => mode_button (graphics, "Hybrid").active, "choice restored");
-    assert (pkexec_log () == "");
+    assert_cmpstr (pkexec_log (), CompareOperator.EQ, "");
 
     mode_button (graphics, "Intel").active = true;
-    assert ("turned off" in mode_dialog ().secondary_text);
+    assert_true ("turned off" in mode_dialog ().secondary_text);
     answer (1);
     until (() => pkexec_log () == "/usr/libexec/oculus-gpu-mode set intel\n", "helper");
     pump (300);
-    assert (Fakes.count ("Reboot true") == 0);
+    assert_cmpint (Fakes.count ("Reboot true"), CompareOperator.EQ, 0);
 
     write_mode ("intel");
     until (() => mode_button (graphics, "Intel").active, "saved");
     mode_button (graphics, "Hybrid").active = true;
-    assert ("sleep when idle" in mode_dialog ().secondary_text);
+    assert_true ("sleep when idle" in mode_dialog ().secondary_text);
     answer (2);
     until (() => Fakes.count ("Reboot true") == 1, "restart");
-    assert ("set hybrid" in pkexec_log ());
+    assert_true ("set hybrid" in pkexec_log ());
 
     fake_pkexec (1);
     write_mode ("hybrid");
@@ -464,7 +465,7 @@ private void test_graphics_switching () {
     mode_button (graphics, "NVIDIA").active = true;
     answer (2);
     until (() => has_text (graphics, "The graphics mode could not be changed."), "failure note");
-    assert (Fakes.count ("Reboot true") == 1);
+    assert_cmpint (Fakes.count ("Reboot true"), CompareOperator.EQ, 1);
 }
 
 private uint open_dialog (uint type) {
@@ -497,27 +498,27 @@ private void test_end_session_dialog () {
     client.signal_subscribe (null, "com.oculusdesktop.wingpanel.session.EndSessionDialog", null, null, null,
         DBusSignalFlags.NONE, (c, sender, path, iface, name, parameters) => signals += name);
 
-    assert (open_dialog (3) == 1); // hibernate and suspend are not offered
-    assert (toplevel_of_type (typeof (QuickSettings.EndSessionDialog)) == null);
+    assert_cmpuint (open_dialog (3), CompareOperator.EQ, 1); // hibernate and suspend are not offered
+    assert_null (toplevel_of_type (typeof (QuickSettings.EndSessionDialog)));
 
-    assert (open_dialog (0) == 0);
+    assert_cmpuint (open_dialog (0), CompareOperator.EQ, 0);
     var dialog = end_dialog ();
-    assert (dialog.dialog_type == LOGOUT);
-    assert (dialog.primary_text == "Are you sure you want to Log Out?");
-    assert (open_dialog (0) == 0); // the same question stays
-    assert (end_dialog () == dialog);
+    assert_cmpint (dialog.dialog_type, CompareOperator.EQ, QuickSettings.EndSessionDialogType.LOGOUT);
+    assert_cmpstr (dialog.primary_text, CompareOperator.EQ, "Are you sure you want to Log Out?");
+    assert_cmpuint (open_dialog (0), CompareOperator.EQ, 0); // the same question stays
+    assert_true (end_dialog () == dialog);
     button_with_label (dialog, "Log Out").clicked ();
     until (() => "ConfirmedLogout" in signals && "Closed" in signals, "logout confirmed");
-    assert (toplevel_of_type (typeof (QuickSettings.EndSessionDialog)) == null);
+    assert_null (toplevel_of_type (typeof (QuickSettings.EndSessionDialog)));
 
     signals = {};
-    assert (open_dialog (0) == 0);
+    assert_cmpuint (open_dialog (0), CompareOperator.EQ, 0);
     end_dialog ();
-    assert (open_dialog (1) == 0); // another question replaces it
+    assert_cmpuint (open_dialog (1), CompareOperator.EQ, 0); // another question replaces it
     until (() => end_dialog ().dialog_type == SHUTDOWN, "shut down dialog");
     button_with_label (end_dialog (), "Cancel").clicked ();
     until (() => "Canceled" in signals, "cancelled");
-    assert (Fakes.count ("PowerOffWithFlags 1") == 0);
+    assert_cmpint (Fakes.count ("PowerOffWithFlags 1"), CompareOperator.EQ, 0);
 
     signals = {};
     open_dialog (1);
@@ -540,7 +541,7 @@ private void test_end_session_dialog () {
     open_popover ();
     button_with_tooltip (session, "Shut Down…").clicked ();
     until (() => !popover.get_mapped (), "popover to close");
-    assert (end_dialog ().dialog_type == RESTART);
+    assert_cmpint (end_dialog ().dialog_type, CompareOperator.EQ, QuickSettings.EndSessionDialogType.RESTART);
     button_with_label (end_dialog (), "Restart").clicked ();
     until (() => Fakes.count ("RebootWithFlags 2") == 1, "reboot");
 }
@@ -549,13 +550,13 @@ private void test_greeter () {
     var greeter = new QuickSettings.PopoverWidget (GREETER);
     var greeter_window = new Gtk.Window () { child = new Gtk.Popover () };
     var session = child_of_type<QuickSettings.SessionBox> (greeter);
-    assert (button_with_tooltip (session, "System Settings…") == null);
-    assert (button_with_icon (session, "system-lock-screen-symbolic") == null);
-    assert (button_with_tooltip (session, "Suspend") != null);
-    assert (tile (greeter, "Dark Mode") == null);
-    assert (tile (greeter, "Screen Reader") != null);
-    assert (child_of_type<QuickSettings.GraphicsMode> (greeter) == null);
-    assert (child_of_type<QuickSettings.AvatarButton> (greeter) == null);
+    assert_null (button_with_tooltip (session, "System Settings…"));
+    assert_null (button_with_icon (session, "system-lock-screen-symbolic"));
+    assert_nonnull (button_with_tooltip (session, "Suspend"));
+    assert_null (tile (greeter, "Dark Mode"));
+    assert_nonnull (tile (greeter, "Screen Reader"));
+    assert_null (child_of_type<QuickSettings.GraphicsMode> (greeter));
+    assert_null (child_of_type<QuickSettings.AvatarButton> (greeter));
     bool done = false;
     greeter.update_user_tooltip.begin (() => done = true);
     until (() => done, "greeter tooltip");

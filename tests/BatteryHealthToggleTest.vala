@@ -101,11 +101,11 @@ private void plug_in (FakeDevice device) {
 /* Batteries that appear after the tile is set up are picked up too */
 private void test_shows_for_a_supported_battery () {
     settle ();
-    assert (!toggle.visible);
+    assert_false (toggle.visible);
 
     plug_in (battery);
     wait_for (() => toggle.visible);
-    assert (!toggle.active);
+    assert_false (toggle.active);
 
     battery.report (true);
     wait_for (() => toggle.active);
@@ -122,16 +122,16 @@ private void test_shows_for_a_supported_battery () {
 private void test_switching () {
     toggle.active = true;
     wait_for (() => battery.charge_threshold_enabled && toggle.sensitive);
-    assert (battery.requests == 1);
-    assert (second.charge_threshold_enabled);
+    assert_cmpint (battery.requests, CompareOperator.EQ, 1);
+    assert_true (second.charge_threshold_enabled);
     /* Mains power is not a battery */
-    assert (mains.requests == 0);
+    assert_cmpint (mains.requests, CompareOperator.EQ, 0);
 
     /* A change made in System Settings shows here, without being written back */
     battery.report (false);
     wait_for (() => !toggle.active);
     settle ();
-    assert (battery.requests == 1);
+    assert_cmpint (battery.requests, CompareOperator.EQ, 1);
 }
 
 private void test_one_battery_without_the_limit () {
@@ -153,7 +153,7 @@ private void test_refused_change () {
     /* The tile goes back to what the hardware really does */
     wait_for (() => toggle.active && toggle.sensitive);
     Test.assert_expected_messages ();
-    assert (battery.charge_threshold_enabled);
+    assert_true (battery.charge_threshold_enabled);
 }
 
 int main (string[] args) {

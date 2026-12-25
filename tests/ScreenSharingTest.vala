@@ -5,6 +5,9 @@
 
 /* The screen sharing indicator against a fake Gala */
 
+[CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
+extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
+
 private delegate bool Check ();
 
 [DBus (name = "com.oculusdesktop.gala.RemoteAccess")]
@@ -30,7 +33,7 @@ public class FakeRemoteAccess : Object {
 private void wait_for (Check check) {
     var deadline = get_monotonic_time () + 10 * TimeSpan.SECOND;
     while (!check ()) {
-        assert (get_monotonic_time () < deadline);
+        assert_cmpint64 (get_monotonic_time (), CompareOperator.LT, deadline);
         if (!MainContext.default ().iteration (false)) {
             Thread.usleep (1000);
         }
@@ -45,16 +48,16 @@ int main (string[] args) {
 
     Test.add_func ("/screen-sharing/indicator", () => {
         var module = Module.open (null, LAZY);
-        assert (get_indicator (module, GREETER) == null);
+        assert_null (get_indicator (module, GREETER));
         var indicator = get_indicator (module, SESSION);
-        assert (indicator.code_name == "screen-sharing");
-        assert (!indicator.visible);
+        assert_cmpstr (indicator.code_name, CompareOperator.EQ, "screen-sharing");
+        assert_false (indicator.visible);
         var icon = (Gtk.Image) indicator.get_display_widget ();
-        assert (icon.icon_name == "screen-shared-symbolic");
-        assert (indicator.get_display_widget () == icon);
+        assert_cmpstr (icon.icon_name, CompareOperator.EQ, "screen-shared-symbolic");
+        assert_true (indicator.get_display_widget () == icon);
 
         var popover = (Gtk.Box) indicator.get_widget ();
-        assert (indicator.get_widget () == popover);
+        assert_true (indicator.get_widget () == popover);
         var stop = (Gtk.Button) popover.get_last_child ();
         stop.clicked (); // nothing to stop yet
         indicator.opened ();
@@ -76,7 +79,7 @@ int main (string[] args) {
         wait_for (() => indicator.visible);
         stop.clicked ();
         wait_for (() => !indicator.visible && closes == 1);
-        assert (fake.stops == 1);
+        assert_cmpint (fake.stops, CompareOperator.EQ, 1);
 
         fake.active_changed (true);
         wait_for (() => indicator.visible);

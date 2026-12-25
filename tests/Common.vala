@@ -5,6 +5,9 @@
 
 /* Shared by the toggle tests: fake services on the private bus meson starts for each test */
 
+[CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
+extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
+
 public delegate bool Condition ();
 public delegate void Register (DBusConnection connection) throws Error;
 
@@ -52,7 +55,7 @@ public void emit_changed (string path, string iface, string property, Variant va
 public void wait_for (Condition condition) {
     var deadline = get_monotonic_time () + 5 * TimeSpan.SECOND;
     while (!condition ()) {
-        assert (get_monotonic_time () < deadline);
+        assert_cmpint64 (get_monotonic_time (), CompareOperator.LT, deadline);
         if (!MainContext.default ().iteration (false)) {
             Thread.usleep (1000);
         }

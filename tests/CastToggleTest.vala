@@ -59,50 +59,51 @@ private Gtk.Button[] buttons (Gtk.Widget widget) {
 
 private void test_hidden_without_devices () {
     settle ();
-    assert (!toggle.visible);
+    assert_false (toggle.visible);
 
     var devices = """[{"id": "tv1", "name": "Living Room TV"}]""";
     fake.cast_devices = devices;
     emit_changed (PATH, IFACE, "CastDevices", devices);
     wait_for (() => toggle.visible);
-    assert (!toggle.active);
+    assert_false (toggle.active);
 }
 
 private void test_choosing_a_device () {
     toggle.active = true;
     /* Nothing is cast until a device is chosen */
-    assert (!toggle.active);
+    assert_false (toggle.active);
     var popover = find_popover ();
-    assert (popover != null);
+    assert_nonnull (popover);
     var choices = buttons (popover);
-    assert (choices.length == 2);
-    assert (choices[0].label == "Sound" && choices[1].label == "Screen");
+    assert_cmpint (choices.length, CompareOperator.EQ, 2);
+    assert_cmpstr (choices[0].label, CompareOperator.EQ, "Sound");
+    assert_cmpstr (choices[1].label, CompareOperator.EQ, "Screen");
 
     choices[1].clicked ();
     wait_for (() => fake.calls ().length == 1);
-    assert (fake.calls ()[0] == "StartCast tv1 screen");
+    assert_cmpstr (fake.calls ()[0], CompareOperator.EQ, "StartCast tv1 screen");
 }
 
 private void test_casting_and_stopping () {
     set_state ("""{"state": "playing", "name": "Living Room TV", "track": {"title": "Song", "artist": "Band"}}""");
     wait_for (() => toggle.active);
-    assert (toggle.tooltip_text == "Casting to Living Room TV: Song, Band. Turn off to stop.");
+    assert_cmpstr (toggle.tooltip_text, CompareOperator.EQ, "Casting to Living Room TV: Song, Band. Turn off to stop.");
 
     set_state ("""{"state": "playing", "name": "Living Room TV"}""");
     wait_for (() => toggle.tooltip_text == "Casting to Living Room TV. Turn off to stop.");
     settle ();
-    assert (fake.calls ().length == 1);
+    assert_cmpint (fake.calls ().length, CompareOperator.EQ, 1);
 
     toggle.active = false;
     wait_for (() => fake.calls ().length == 2);
-    assert (fake.calls ()[1] == "StopCast");
+    assert_cmpstr (fake.calls ()[1], CompareOperator.EQ, "StopCast");
 }
 
 private void test_failure_is_shown () {
     set_state ("""{"error": "The TV refused the connection"}""");
     wait_for (() => toggle.tooltip_text == "The TV refused the connection");
-    assert (!toggle.active);
-    assert (toggle.visible);
+    assert_false (toggle.active);
+    assert_true (toggle.visible);
 }
 
 int main (string[] args) {
