@@ -13,7 +13,7 @@ public delegate void Register (DBusConnection connection) throws Error;
 
 public DBusConnection bus;
 /* A session bus of the test's own, which stands in for the system bus too: the real ones are never used.
- * Kept until the process ends, when its daemon is stopped with it */
+ * Its daemon is stopped once the tests are over */
 TestDBus private_bus;
 
 void start_bus () {
@@ -31,6 +31,20 @@ void start_bus () {
     Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", private_bus.get_bus_address (), true);
 }
 
+
+/* Not down(), which waits for connections that GTK and the code under test keep until the process ends */
+public void stop_bus () {
+    private_bus.stop ();
+}
+
+public void release_name (string name) {
+    try {
+        bus.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReleaseName",
+            new Variant ("(s)", name), null, DBusCallFlags.NONE, -1);
+    } catch (Error e) {
+        error (e.message);
+    }
+}
 
 /* Returns false without a display, which the tests report as skipped */
 public bool test_setup (ref unowned string[] args) {

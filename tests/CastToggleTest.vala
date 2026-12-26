@@ -68,7 +68,15 @@ private void test_hidden_without_devices () {
     assert_false (toggle.active);
 }
 
-private void test_choosing_a_device () {
+/* What a case needs before it can cast: a device on the network */
+private void find_a_device () {
+    var devices = """[{"id": "tv1", "name": "Living Room TV"}]""";
+    fake.cast_devices = devices;
+    emit_changed (PATH, IFACE, "CastDevices", devices);
+    wait_for (() => toggle.visible);
+}
+
+private void choose_the_screen () {
     toggle.active = true;
     /* Nothing is cast until a device is chosen */
     assert_false (toggle.active);
@@ -84,7 +92,14 @@ private void test_choosing_a_device () {
     assert_cmpstr (fake.calls ()[0], CompareOperator.EQ, "StartCast tv1 screen");
 }
 
+private void test_choosing_a_device () {
+    find_a_device ();
+    choose_the_screen ();
+}
+
 private void test_casting_and_stopping () {
+    find_a_device ();
+    choose_the_screen ();
     set_state ("""{"state": "playing", "name": "Living Room TV", "track": {"title": "Song", "artist": "Band"}}""");
     wait_for (() => toggle.active);
     assert_cmpstr (toggle.tooltip_text, CompareOperator.EQ, "Casting to Living Room TV: Song, Band. Turn off to stop.");
@@ -100,10 +115,35 @@ private void test_casting_and_stopping () {
 }
 
 private void test_failure_is_shown () {
+    find_a_device ();
     set_state ("""{"error": "The TV refused the connection"}""");
     wait_for (() => toggle.tooltip_text == "The TV refused the connection");
     assert_false (toggle.active);
     assert_true (toggle.visible);
+}
+
+private uint registration;
+private Gtk.Window window;
+
+private void set_up (void* fixture) {
+    fake = new FakeAudioNetwork ();
+    try {
+        registration = bus.register_object (PATH, fake);
+    } catch (Error e) {
+        error (e.message);
+    }
+    own_name ("com.oculusdesktop.AudioNetwork1");
+    toggle = new QuickSettings.CastToggle ();
+    window = show (toggle);
+}
+
+private void tear_down (void* fixture) {
+    window.destroy ();
+    toggle = null;
+    release_name ("com.oculusdesktop.AudioNetwork1");
+    assert_true (bus.unregister_object (registration));
+    /* Let what was still on its way arrive before the next case */
+    settle ();
 }
 
 int main (string[] args) {
@@ -111,25 +151,16 @@ int main (string[] args) {
         return 77;
     }
 
-    fake = new FakeAudioNetwork ();
-    try {
-        bus.register_object (PATH, fake);
-    } catch (Error e) {
-        error (e.message);
-    }
-    own_name ("com.oculusdesktop.AudioNetwork1");
-
     /* Opening a popover on a display without a window manager makes GTK complain about its focus handling */
     Test.log_set_fatal_handler ((domain, level, message) => !message.contains ("gtk_widget_is_ancestor"));
 
-    toggle = new QuickSettings.CastToggle ();
-    var window = show (toggle);
-
-    Test.add_func ("/cast/hidden-without-devices", test_hidden_without_devices);
-    Test.add_func ("/cast/choosing", test_choosing_a_device);
-    Test.add_func ("/cast/casting-and-stopping", test_casting_and_stopping);
-    Test.add_func ("/cast/failure", test_failure_is_shown);
+    var suite = new TestSuite ("cast");
+    suite.add (new TestCase ("hidden-without-devices", set_up, (fixture) => test_hidden_without_devices (), tear_down));
+    suite.add (new TestCase ("choosing", set_up, (fixture) => test_choosing_a_device (), tear_down));
+    suite.add (new TestCase ("casting-and-stopping", set_up, (fixture) => test_casting_and_stopping (), tear_down));
+    suite.add (new TestCase ("failure", set_up, (fixture) => test_failure_is_shown (), tear_down));
+    TestSuite.get_root ().add_suite ((owned) suite);
     var status = Test.run ();
-    window.destroy ();
+    stop_bus ();
     return status;
 }

@@ -3,7 +3,8 @@
  * SPDX-FileCopyrightText: 2026 Oculus Desktop Project
  */
 
-/* The indicator, its popover and dialogs against fake services. The tests run in order and share one panel. */
+/* The indicator, its popover and dialogs against fake services. The cases share one indicator, as the panel does (it
+ * owns a bus name), and each starts with the popover closed and the settings, fakes and files as they were */
 
 private delegate bool Check ();
 
@@ -432,6 +433,8 @@ private string pkexec_log () {
 
 private void test_graphics_switching () {
     var graphics = child_of_type<QuickSettings.GraphicsMode> (panel);
+    write_mode ("hybrid");
+    until (() => graphics.visible && mode_button (graphics, "Hybrid").active, "hybrid mode");
     fake_pkexec (0);
     open_popover ();
 
@@ -468,6 +471,8 @@ private void test_graphics_switching () {
     assert_cmpint (Fakes.count ("Reboot true"), CompareOperator.EQ, 1);
 }
 
+private uint subscription;
+
 private uint open_dialog (uint type) {
     uint failed = 2;
     client.call.begin (
@@ -495,8 +500,8 @@ private QuickSettings.EndSessionDialog end_dialog () {
 
 private void test_end_session_dialog () {
     string[] signals = {};
-    client.signal_subscribe (null, "com.oculusdesktop.wingpanel.session.EndSessionDialog", null, null, null,
-        DBusSignalFlags.NONE, (c, sender, path, iface, name, parameters) => signals += name);
+    subscription = client.signal_subscribe (null, "com.oculusdesktop.wingpanel.session.EndSessionDialog", null, null,
+        null, DBusSignalFlags.NONE, (c, sender, path, iface, name, parameters) => signals += name);
 
     assert_cmpuint (open_dialog (3), CompareOperator.EQ, 1); // hibernate and suspend are not offered
     assert_null (toplevel_of_type (typeof (QuickSettings.EndSessionDialog)));
@@ -563,6 +568,86 @@ private void test_greeter () {
     greeter_window.destroy ();
 }
 
+private void set_up (void* fixture) {
+    panel = indicator.get_widget ();
+    popover.child = panel;
+    until (() => tile (panel, "Rotation Lock") != null, "rotation lock");
+}
+
+private void restore_account () {
+    Fakes.account.real_name = "Test Person";
+    Fakes.account.icon_file = "";
+    Fakes.account.locked = false;
+    try {
+        Fakes.account_changed ("RealName", new Variant.string ("Test Person"));
+        Fakes.account_changed ("IconFile", new Variant.string (""));
+        Fakes.account_changed ("Locked", new Variant.boolean (false));
+    } catch (Error e) {
+        error (e.message);
+    }
+    var list = child_of_type<QuickSettings.UserList> (panel);
+    until (() => has_text (list, "Test Person"), "the old name");
+    Fakes.guest_session.state = "online";
+}
+
+private void reset_settings () {
+    string[] keys = {
+        "org.gnome.settings-daemon.plugins.media-keys", "screensaver",
+        "org.gnome.desktop.a11y.applications", "screen-keyboard-enabled",
+        "org.gnome.desktop.a11y.applications", "screen-reader-enabled",
+        "io.elementary.settings-daemon.prefers-color-scheme", "color-scheme",
+        "org.gnome.settings-daemon.peripherals.touchscreen", "orientation-lock",
+        "org.gnome.desktop.interface", "text-scaling-factor"
+    };
+    for (int i = 0; i < keys.length; i += 2) {
+        new Settings (keys[i]).reset (keys[i + 1]);
+    }
+    /* Only written when it has to be: the panel takes the accessibility tiles away on any change that finds them
+     * already shown */
+    var own = new Settings ("io.elementary.desktop.quick-settings");
+    if (!own.get_boolean ("show-a11y")) {
+        own.set_boolean ("show-a11y", true);
+    }
+}
+
+private void tear_down (void* fixture) {
+    if (subscription != 0) {
+        client.signal_unsubscribe (subscription);
+        subscription = 0;
+    }
+    var dialog = toplevel_of_type (typeof (QuickSettings.EndSessionDialog));
+    if (dialog != null) {
+        dialog.close ();
+    }
+    popover.popdown ();
+    indicator.closed ();
+    reset_settings ();
+    restore_account ();
+    FileUtils.unlink (QuickSettings.GraphicsMode.status_path);
+    FileUtils.unlink (Path.build_filename (tmp, "pkexec.log"));
+    FileUtils.unlink (Path.build_filename (tmp, "opened"));
+    pump (400); // the panel catches up with all of that
+    Fakes.mutex.lock ();
+    Fakes.calls.length = 0;
+    Fakes.mutex.unlock ();
+}
+
+private void remove_tree (string path) {
+    if (FileUtils.test (path, FileTest.IS_DIR) && !FileUtils.test (path, FileTest.IS_SYMLINK)) {
+        try {
+            var dir = Dir.open (path);
+            unowned string? name;
+            while ((name = dir.read_name ()) != null) {
+                remove_tree (Path.build_filename (path, name));
+            }
+        } catch (Error e) {
+            error (e.message);
+        }
+    }
+
+    FileUtils.remove (path);
+}
+
 int main (string[] args) {
     try {
         tmp = DirUtils.make_tmp ("quick-settings-XXXXXX");
@@ -626,23 +711,30 @@ int main (string[] args) {
         }
     }, "dialog service");
 
-    Test.add_func ("/panel/popover", test_display_and_popover);
-    Test.add_func ("/panel/user-list", test_user_list);
-    Test.add_func ("/panel/avatar", test_avatar_and_tooltip);
-    Test.add_func ("/panel/log-out", test_log_out);
-    Test.add_func ("/panel/session-buttons", test_session_buttons);
-    Test.add_func ("/panel/settings-links", test_settings_links);
-    Test.add_func ("/panel/settings", test_settings_bindings);
-    Test.add_func ("/panel/text-scale", test_text_scale);
-    Test.add_func ("/panel/prevent-sleep", test_prevent_sleep);
-    Test.add_func ("/panel/graphics/status", test_graphics_status);
-    Test.add_func ("/panel/graphics/switching", test_graphics_switching);
-    Test.add_func ("/panel/end-session", test_end_session_dialog);
-    Test.add_func ("/panel/account-changes", test_account_changes);
-    Test.add_func ("/panel/guest", test_guest_row);
-    Test.add_func ("/panel/greeter", test_greeter);
+    var suite = new TestSuite ("panel");
+    // First, and without the fixture: it looks at the indicator before the popover has been made
+    suite.add (new TestCase ("popover", (fixture) => {}, (fixture) => test_display_and_popover (), tear_down));
+    suite.add (new TestCase ("user-list", set_up, (fixture) => test_user_list (), tear_down));
+    suite.add (new TestCase ("avatar", set_up, (fixture) => test_avatar_and_tooltip (), tear_down));
+    suite.add (new TestCase ("log-out", set_up, (fixture) => test_log_out (), tear_down));
+    suite.add (new TestCase ("session-buttons", set_up, (fixture) => test_session_buttons (), tear_down));
+    suite.add (new TestCase ("settings-links", set_up, (fixture) => test_settings_links (), tear_down));
+    suite.add (new TestCase ("settings", set_up, (fixture) => test_settings_bindings (), tear_down));
+    suite.add (new TestCase ("text-scale", set_up, (fixture) => test_text_scale (), tear_down));
+    suite.add (new TestCase ("prevent-sleep", set_up, (fixture) => test_prevent_sleep (), tear_down));
+    suite.add (new TestCase ("end-session", set_up, (fixture) => test_end_session_dialog (), tear_down));
+    suite.add (new TestCase ("account-changes", set_up, (fixture) => test_account_changes (), tear_down));
+    suite.add (new TestCase ("guest", set_up, (fixture) => test_guest_row (), tear_down));
+    suite.add (new TestCase ("greeter", set_up, (fixture) => test_greeter (), tear_down));
+    var graphics = new TestSuite ("graphics");
+    graphics.add (new TestCase ("status", set_up, (fixture) => test_graphics_status (), tear_down));
+    graphics.add (new TestCase ("switching", set_up, (fixture) => test_graphics_switching (), tear_down));
+    suite.add_suite ((owned) graphics);
+    TestSuite.get_root ().add_suite ((owned) suite);
     var status = Test.run ();
     popover.unparent ();
     window.destroy ();
+    stop_bus ();
+    remove_tree (tmp);
     return status;
 }

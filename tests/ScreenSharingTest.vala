@@ -41,7 +41,7 @@ private void wait_for (Check check) {
 }
 
 /* A session bus of the test's own, which stands in for the system bus too: the real ones are never used.
- * Kept until the process ends, when its daemon is stopped with it */
+ * Its daemon is stopped once the tests are over */
 TestDBus private_bus;
 
 void start_bus () {
@@ -109,5 +109,7 @@ int main (string[] args) {
         wait_for (() => !indicator.visible);
     });
 
-    return Test.run ();
+    var status = Test.run ();
+    private_bus.stop (); // not down(), which waits for the shared connection to go
+    return status;
 }

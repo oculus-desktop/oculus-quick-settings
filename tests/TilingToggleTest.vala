@@ -46,6 +46,9 @@ private void test_follows_gala () {
 }
 
 private void test_switching () {
+    wait_for (() => toggle.visible);
+    fake.report (false);
+    wait_for (() => !toggle.active);
     toggle.active = true;
     wait_for (() => fake.requests ().length == 1);
     settle ();
@@ -55,6 +58,7 @@ private void test_switching () {
 }
 
 private void test_gala_goes_away () {
+    wait_for (() => toggle.visible && toggle.active);
     try {
         bus.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ReleaseName",
             new Variant ("(s)", "com.oculusdesktop.gala.Tiling"), null, DBusCallFlags.NONE, -1);
@@ -65,26 +69,41 @@ private void test_gala_goes_away () {
     assert_false (toggle.active);
 }
 
+private uint registration;
+private Gtk.Window window;
+
+private void set_up (void* fixture) {
+    fake = new FakeGala ();
+    try {
+        registration = bus.register_object ("/com/oculusdesktop/gala/Tiling", fake);
+    } catch (Error e) {
+        error (e.message);
+    }
+    own_name ("com.oculusdesktop.gala.Tiling");
+    toggle = new QuickSettings.TilingToggle ();
+    window = show (toggle);
+}
+
+private void tear_down (void* fixture) {
+    window.destroy ();
+    toggle = null;
+    release_name ("com.oculusdesktop.gala.Tiling");
+    assert_true (bus.unregister_object (registration));
+    /* Let what was still on its way arrive before the next case */
+    settle ();
+}
+
 int main (string[] args) {
     if (!test_setup (ref args)) {
         return 77;
     }
 
-    fake = new FakeGala ();
-    try {
-        bus.register_object ("/com/oculusdesktop/gala/Tiling", fake);
-    } catch (Error e) {
-        error (e.message);
-    }
-    own_name ("com.oculusdesktop.gala.Tiling");
-
-    toggle = new QuickSettings.TilingToggle ();
-    var window = show (toggle);
-
-    Test.add_func ("/tiling/follows-gala", test_follows_gala);
-    Test.add_func ("/tiling/switching", test_switching);
-    Test.add_func ("/tiling/gala-gone", test_gala_goes_away);
+    var suite = new TestSuite ("tiling");
+    suite.add (new TestCase ("follows-gala", set_up, (fixture) => test_follows_gala (), tear_down));
+    suite.add (new TestCase ("switching", set_up, (fixture) => test_switching (), tear_down));
+    suite.add (new TestCase ("gala-gone", set_up, (fixture) => test_gala_goes_away (), tear_down));
+    TestSuite.get_root ().add_suite ((owned) suite);
     var status = Test.run ();
-    window.destroy ();
+    stop_bus ();
     return status;
 }

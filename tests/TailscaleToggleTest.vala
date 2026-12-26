@@ -55,6 +55,7 @@ private void test_switching () {
 }
 
 private void test_exit_node () {
+    wait_for (() => toggle.visible);
     change ("State", "Running");
     change ("ExitNode", "100.0.0.2");
     wait_for (() => toggle.icon_name == "com.oculusdesktop.tailscale-exit-node-symbolic");
@@ -68,6 +69,7 @@ private void test_exit_node () {
 }
 
 private void test_managed () {
+    wait_for (() => toggle.visible);
     change ("Managed", true);
     wait_for (() => !toggle.sensitive);
     assert_cmpstr (toggle.tooltip_text, CompareOperator.EQ, "Managed by your parent");
@@ -76,6 +78,7 @@ private void test_managed () {
 }
 
 private void test_never_turned_on () {
+    wait_for (() => toggle.visible);
     change ("State", "NeedsLogin");
     wait_for (() => toggle.tooltip_text == "Sign in to Tailscale in Network settings");
     assert_true (toggle.visible);
@@ -88,27 +91,42 @@ private void test_never_turned_on () {
     assert_false (toggle.visible);
 }
 
+private uint registration;
+private Gtk.Window window;
+
+private void set_up (void* fixture) {
+    fake = new FakeTailscale ();
+    try {
+        registration = bus.register_object (PATH, fake);
+    } catch (Error e) {
+        error (e.message);
+    }
+    own_name ("com.oculusdesktop.tailscale");
+    toggle = new QuickSettings.TailscaleToggle ();
+    window = show (toggle);
+}
+
+private void tear_down (void* fixture) {
+    window.destroy ();
+    toggle = null;
+    release_name ("com.oculusdesktop.tailscale");
+    assert_true (bus.unregister_object (registration));
+    /* Let what was still on its way arrive before the next case */
+    settle ();
+}
+
 int main (string[] args) {
     if (!test_setup (ref args)) {
         return 77;
     }
 
-    fake = new FakeTailscale ();
-    try {
-        bus.register_object (PATH, fake);
-    } catch (Error e) {
-        error (e.message);
-    }
-    own_name ("com.oculusdesktop.tailscale");
-
-    toggle = new QuickSettings.TailscaleToggle ();
-    var window = show (toggle);
-
-    Test.add_func ("/tailscale/switching", test_switching);
-    Test.add_func ("/tailscale/exit-node", test_exit_node);
-    Test.add_func ("/tailscale/managed", test_managed);
-    Test.add_func ("/tailscale/never-turned-on", test_never_turned_on);
+    var suite = new TestSuite ("tailscale");
+    suite.add (new TestCase ("switching", set_up, (fixture) => test_switching (), tear_down));
+    suite.add (new TestCase ("exit-node", set_up, (fixture) => test_exit_node (), tear_down));
+    suite.add (new TestCase ("managed", set_up, (fixture) => test_managed (), tear_down));
+    suite.add (new TestCase ("never-turned-on", set_up, (fixture) => test_never_turned_on (), tear_down));
+    TestSuite.get_root ().add_suite ((owned) suite);
     var status = Test.run ();
-    window.destroy ();
+    stop_bus ();
     return status;
 }

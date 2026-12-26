@@ -62,14 +62,13 @@ private QuickSettings.BatteryHealthToggle toggle;
 private MainContext service_context;
 
 private void export_object (string path, Object object) {
-    var done = false;
     var source = new IdleSource ();
     source.set_callback (() => {
         try {
             if (object is FakeUPower) {
-                bus.register_object (path, (FakeUPower) object);
+                registrations += bus.register_object (path, (FakeUPower) object);
             } else {
-                bus.register_object (path, (FakeDevice) object);
+                registrations += bus.register_object (path, (FakeDevice) object);
             }
         } catch (Error e) {
             error (e.message);
@@ -85,6 +84,7 @@ private void export_object (string path, Object object) {
 }
 
 private int exported;
+private uint[] registrations;
 
 private FakeDevice export (string name, uint32 type) {
     var device = new FakeDevice () { device_type = type };
@@ -119,7 +119,17 @@ private void test_shows_for_a_supported_battery () {
     settle ();
 }
 
+/* Both batteries plugged in, only the second of them limited */
+private void plug_in_both () {
+    plug_in (battery);
+    wait_for (() => toggle.visible);
+    plug_in (second);
+    settle ();
+    assert_false (toggle.active);
+}
+
 private void test_switching () {
+    plug_in_both ();
     toggle.active = true;
     wait_for (() => battery.charge_threshold_enabled && toggle.sensitive);
     assert_cmpint (battery.requests, CompareOperator.EQ, 1);
@@ -135,6 +145,7 @@ private void test_switching () {
 }
 
 private void test_one_battery_without_the_limit () {
+    plug_in_both ();
     battery.report (true);
     wait_for (() => toggle.active);
 
@@ -147,6 +158,9 @@ private void test_one_battery_without_the_limit () {
 }
 
 private void test_refused_change () {
+    plug_in_both ();
+    battery.report (true);
+    wait_for (() => toggle.active);
     battery.refuse = true;
     Test.expect_message ("com.oculusdesktop.quick-settings", LogLevelFlags.LEVEL_WARNING, "*battery health mode*");
     toggle.active = false;
@@ -154,6 +168,34 @@ private void test_refused_change () {
     wait_for (() => toggle.active && toggle.sensitive);
     Test.assert_expected_messages ();
     assert_true (battery.charge_threshold_enabled);
+}
+
+private Gtk.Window window;
+
+private void set_up (void* fixture) {
+    registrations = {};
+    upower = new FakeUPower ();
+    mains = export ("line_power_AC", 1);
+    battery = export ("battery_BAT0", 2);
+    upower.add (new ObjectPath (mains.path));
+    second = export ("battery_BAT1", 2);
+    second.charge_threshold_enabled = true;
+    export_object ("/org/freedesktop/UPower", upower);
+    own_name ("org.freedesktop.UPower");
+
+    toggle = new QuickSettings.BatteryHealthToggle ();
+    window = show (toggle);
+}
+
+private void tear_down (void* fixture) {
+    window.destroy ();
+    toggle = null;
+    release_name ("org.freedesktop.UPower");
+    foreach (var id in registrations) {
+        assert_true (bus.unregister_object (id));
+    }
+    /* Let what was still on its way arrive before the next case */
+    settle ();
 }
 
 int main (string[] args) {
@@ -168,25 +210,15 @@ int main (string[] args) {
         service_loop.run ();
     });
 
-    upower = new FakeUPower ();
-    mains = export ("line_power_AC", 1);
-    battery = export ("battery_BAT0", 2);
-    upower.add (new ObjectPath (mains.path));
-    second = export ("battery_BAT1", 2);
-    second.charge_threshold_enabled = true;
-    export_object ("/org/freedesktop/UPower", upower);
-    own_name ("org.freedesktop.UPower");
-
-    toggle = new QuickSettings.BatteryHealthToggle ();
-    var window = show (toggle);
-
-    Test.add_func ("/battery-health/shows", test_shows_for_a_supported_battery);
-    Test.add_func ("/battery-health/switching", test_switching);
-    Test.add_func ("/battery-health/second-battery", test_one_battery_without_the_limit);
-    Test.add_func ("/battery-health/refused", test_refused_change);
+    var suite = new TestSuite ("battery-health");
+    suite.add (new TestCase ("shows", set_up, (fixture) => test_shows_for_a_supported_battery (), tear_down));
+    suite.add (new TestCase ("switching", set_up, (fixture) => test_switching (), tear_down));
+    suite.add (new TestCase ("second-battery", set_up, (fixture) => test_one_battery_without_the_limit (), tear_down));
+    suite.add (new TestCase ("refused", set_up, (fixture) => test_refused_change (), tear_down));
+    TestSuite.get_root ().add_suite ((owned) suite);
     var status = Test.run ();
-    window.destroy ();
     service_loop.quit ();
     service.join ();
+    stop_bus ();
     return status;
 }
